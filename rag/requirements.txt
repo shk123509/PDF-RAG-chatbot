@@ -1,0 +1,10 @@
+langchain
+langchain-community
+pypdf
+streamlit
+qdrant-client
+langchain-qdrant
+langchain-huggingface
+python-dotenv
+google-generativeai
+sentence-transformers
