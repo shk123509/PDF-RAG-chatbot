@@ -35,14 +35,15 @@ uploaded_file = st.file_uploader(
 )
 
 if uploaded_file:
-    with open("temp.pdf", "wb") as f:
-        f.write(uploaded_file.read())
-
     pdf_name = uploaded_file.name
     collection_name = pdf_name.replace(".pdf", "").lower().replace(" ", "_")
+    
+    with open(pdf_name, "wb") as f:
+        f.write(uploaded_file.read())
+
     st.session_state.collection_name = collection_name
 
-    st.info(f"📂 Collection name: `{collection_name}`")
+    st.info(f"📂 Collection name: `{pdf_name}.pdf`")
 
 # ================== PREPARE PDF ==================
 if uploaded_file and st.button("🚀 Prepare your PDF"):
@@ -50,13 +51,13 @@ if uploaded_file and st.button("🚀 Prepare your PDF"):
     with st.spinner("Indexing PDF..."):
 
         # 1. Load PDF
-        loader = PyPDFLoader("temp.pdf")
+        loader = PyPDFLoader(pdf_name)
         docs = loader.load()
 
         # 2. Split into chunks
         splitter = RecursiveCharacterTextSplitter(
-            chunk_size=1000,
-            chunk_overlap=300
+            chunk_size=1800,
+            chunk_overlap=700
         )
         chunks = splitter.split_documents(docs)
 
@@ -98,7 +99,8 @@ if st.session_state.ready:
 
         results = vector_store.similarity_search(
             user_query,
-            k=5
+            k=10
+            
         )
 
         context = "\n\n".join(
@@ -113,8 +115,16 @@ if st.session_state.ready:
 
         SYSTEM_PROMPT = f"""
 You are a helpful AI assistant.
-Answer ONLY from the given context.
-Mention page numbers where relevant.
+Answer strictly and exclusively using the information provided in the given context.
+Do not use any external knowledge, assumptions, or hallucinations.
+
+If the answer is not available in the context, clearly respond with:
+“The information is not available in the provided context.”
+
+When answering, ensure the response is concise, accurate, and well-structured.
+
+Mention the relevant page number(s) from the context wherever applicable to support the answer.
+
 
 Context:
 {context}
